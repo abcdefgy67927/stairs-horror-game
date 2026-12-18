@@ -36,14 +36,15 @@ export class Game {
   this.container=container;this.notify=onChange;this.input=globalThis.StairsInput();this.settings={mode:this.input.mode,auto:this.input.auto,sensitivity:1,volume:.65};
   this.scene=new THREE.Scene();this.scene.background=new THREE.Color(0x0b111c);this.scene.fog=new THREE.FogExp2(0x0d1521,.018);
   this.camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.06,850);
-  this.renderer=new THREE.WebGLRenderer({antialias:true});this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));this.renderer.setSize(innerWidth,innerHeight);this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=.86;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;container.appendChild(this.renderer.domElement);
-  this.scene.add(new THREE.HemisphereLight(0x92abc9,0x564c3f,.25));this.night=createNight(this.scene);
-  this.scene.add(new THREE.AmbientLight(0x8ba4c2,.08));
-  this.moonlight=new THREE.DirectionalLight(0xa9c4ec,.39);this.moonlight.castShadow=true;this.moonlight.shadow.mapSize.set(1024,1024);Object.assign(this.moonlight.shadow.camera,{left:-23,right:23,top:23,bottom:-23,near:.5,far:100});this.moonlight.shadow.bias=-.00015;this.scene.add(this.moonlight,this.moonlight.target);
-  this.flash=new THREE.SpotLight(0xffedd3,155,25,.49,.58,1.8);this.flash.castShadow=true;this.flash.shadow.mapSize.set(768,768);this.flash.shadow.bias=-.0001;this.scene.add(this.flash,this.flash.target);
+  this.renderer=new THREE.WebGLRenderer({antialias:true});this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));this.renderer.setSize(innerWidth,innerHeight);this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=.79;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;container.appendChild(this.renderer.domElement);
+  this.scene.add(new THREE.HemisphereLight(0x92abc9,0x564c3f,.16));this.night=createNight(this.scene);
+  this.scene.add(new THREE.AmbientLight(0x8ba4c2,.04));
+  this.moonlight=new THREE.DirectionalLight(0xa9c4ec,.24);this.moonlight.castShadow=true;this.moonlight.shadow.mapSize.set(1024,1024);Object.assign(this.moonlight.shadow.camera,{left:-23,right:23,top:23,bottom:-23,near:.5,far:100});this.moonlight.shadow.bias=-.00015;this.scene.add(this.moonlight,this.moonlight.target);
+  this.flash=new THREE.SpotLight(0xffedd3,265,30,.69,.62,1.75);this.flash.castShadow=true;this.flash.shadow.mapSize.set(768,768);this.flash.shadow.bias=-.0001;this.scene.add(this.flash,this.flash.target);
+  this.flashSpill=new THREE.SpotLight(0xffedd3,55,17,.92,.85,2);this.scene.add(this.flashSpill,this.flashSpill.target);
   this.camera.rotation.order='YXZ';this.scene.add(this.camera);
-  const torch=new THREE.Mesh(new THREE.CylinderGeometry(.065,.05,.25,16),new THREE.MeshStandardMaterial({color:0x15191b,roughness:.45,metalness:.25}));torch.rotation.x=Math.PI/2;torch.position.set(.32,-.26,-.61);this.camera.add(torch);this.torch=torch;
-  const cap=new THREE.Mesh(new THREE.CylinderGeometry(.085,.085,.05,16),new THREE.MeshStandardMaterial({color:0x2e3337,metalness:.55,roughness:.4}));cap.rotation.x=Math.PI/2;cap.position.set(.32,-.26,-.75);this.camera.add(cap);
+  const torch=new THREE.Mesh(new THREE.CylinderGeometry(.065,.05,.25,16),new THREE.MeshBasicMaterial({color:0x15191b}));torch.rotation.x=Math.PI/2;torch.position.set(.32,-.26,-.61);this.camera.add(torch);this.torch=torch;
+  const cap=new THREE.Mesh(new THREE.CylinderGeometry(.085,.085,.05,16),new THREE.MeshBasicMaterial({color:0x313c45}));cap.rotation.x=Math.PI/2;cap.position.set(.32,-.26,-.75);this.camera.add(cap);this.torchCap=cap;
   this.records={};this.floors=new Map();this.pointer=false;this.mouseFallback=false;this.lockPending=false;this.last=performance.now();this.uiTimer=0;
   this.spider=new THREE.Group();this.scene.add(this.spider);this.spider.visible=false;
   this.modelReady=new GLTFLoader().loadAsync('/assets/models/spider.glb').then(gltf=>{
@@ -57,7 +58,7 @@ export class Game {
   for(const f of this.floors.values())f.dispose();this.floors.clear();this.records={};
   for(let n=80;n<=100;n++){this.records[n]=initialRecord(n);if(this.records[n].locked)this.records[n].loot.drawer0='key';}
   this.state={phase:'playing',floor,hp:100,stamina:100,battery:100,inventory:[1,0,0,0],selectedSlot:0,spiderState:'waiting',settings:this.settings,flashlight:false,elapsed:0,acquired:0,escapes:0,hint:'',notice:'',tutorial:floor===100?0:4};
-  this.p=new THREE.Vector3(-10,base(floor),9);this.yaw=0;this.pitch=0;this.recover=false;this.hidden=false;this.grab=0;this.grace=0;this.ambushCooldown=0;this.lastSeen=null;this.everSeen=false;this.blockedRouteTime=0;this.spawnFloor=90+Math.floor(Math.random()*6);this.enemyFloor=null;this.enemyPos=null;this.waypoints=[];this.pathClock=0;this.lost=0;this.search=0;this.stuck=0;this.spider.visible=false;this.spider.scale.setScalar(1);this.stun=0;this.ambush=null;this.ambushHold=null;this.stairTravel=null;this.roam=null;this.mouseFallback=false;this.lockPending=false;this.input.reset();this.syncFloors();this.updateCamera(0);this.publish();
+  this.p=new THREE.Vector3(-10,base(floor),9);this.yaw=0;this.pitch=0;this.recover=false;this.hidden=false;this.hiding=null;this.playerStair=null;this.grab=0;this.grace=0;this.ambushCooldown=0;this.lastSeen=null;this.everSeen=false;this.blockedRouteTime=0;this.spawnFloor=90+Math.floor(Math.random()*6);this.enemyFloor=null;this.enemyPos=null;this.waypoints=[];this.pathClock=0;this.lost=0;this.search=0;this.stuck=0;this.spider.visible=false;this.spider.scale.setScalar(1);this.stun=0;this.ambush=null;this.ambushHold=null;this.stairTravel=null;this.roam=null;this.mouseFallback=false;this.lockPending=false;this.input.reset();this.syncFloors();this.updateCamera(0);this.publish();
  }
  syncFloors(){
   for(let n=Math.max(80,this.state.floor-2);n<=Math.min(100,this.state.floor+2);n++){if(!this.floors.has(n))this.floors.set(n,new Floor(n,this.scene,this.records[n]));}
@@ -77,28 +78,37 @@ export class Game {
   const canvas=this.renderer.domElement;canvas.tabIndex=0;canvas.style.outline='none';document.addEventListener('pointerlockchange',()=>{const wasLocked=this.pointer;this.pointer=document.pointerLockElement===canvas;this.lockPending=false;if(this.pointer){this.mouseFallback=false;this.publish();}else if(wasLocked){this.input.reset();this.pause();}});
   document.addEventListener('pointerlockerror',()=>this.enableMouseFallback());
   addEventListener('blur',()=>this.input.reset());
-  document.addEventListener('mousemove',e=>{if(this.state.phase!=='playing'||this.hidden||(!this.pointer&&(!this.mouseFallback||e.target!==canvas||e.buttons===2)))return;this.yaw-=e.movementX*.0021*this.settings.sensitivity;this.pitch=clamp(this.pitch-e.movementY*.0021*this.settings.sensitivity,-1.49,1.49);if(this.state.tutorial===1&&Math.abs(e.movementX)+Math.abs(e.movementY)>3)this.state.tutorial=2;});
+  document.addEventListener('mousemove',e=>{if(this.state.phase!=='playing'||(!this.pointer&&(!this.mouseFallback||e.target!==canvas||e.buttons===2)))return;this.yaw-=e.movementX*.0021*this.settings.sensitivity;this.pitch=clamp(this.pitch-e.movementY*.0021*this.settings.sensitivity,-1.49,1.49);if(this.hidden){this.yaw=clamp(this.yaw,Math.PI-.42,Math.PI+.42);this.pitch=clamp(this.pitch,-.35,.35);}if(this.state.tutorial===1&&Math.abs(e.movementX)+Math.abs(e.movementY)>3)this.state.tutorial=2;});
   document.addEventListener('keydown',e=>{if(this.state.phase!=='playing')return;const a=this.input.key(e,this.grab>0);if(!a)return;if(a==='pause')this.pause();else if(a==='interact')this.interact();else if(a==='flash')this.toggle();else if(a==='resist')this.resist();else if(a==='drop')this.drop();else if(a.startsWith('slot'))this.state.selectedSlot=Number(a.at(-1))-1;});
   document.addEventListener('keyup',e=>this.input.key(e));canvas.addEventListener('pointerdown',e=>{if(e.button!==0||this.state.phase!=='playing')return;e.preventDefault();if(!this.pointer&&!this.mouseFallback){this.lock();return;}if(this.grab)this.resist();else this.use();});canvas.addEventListener('contextmenu',e=>e.preventDefault());
  }
  publish(){this.notify?.({...this.state,inventory:[...this.state.inventory],settings:{...this.settings}});}
  message(text,sec=2){this.state.notice=text;this.noticeTime=sec;}
  play(name,volume=1){const a=this.audio[name];if(!a)return;a.volume=clamp(volume*this.settings.volume,0,1);if(!a.loop)a.currentTime=0;a.play().catch(()=>{});}
- toggle(){if(this.state.battery<=0){this.message('배터리가 없습니다.');return;}this.state.flashlight=!this.state.flashlight;if(this.state.tutorial===3)this.state.tutorial=4;}
+ toggle(){if(this.hidden)return;if(this.state.battery<=0){this.message('배터리가 없습니다.');return;}this.state.flashlight=!this.state.flashlight;if(this.state.tutorial===3)this.state.tutorial=4;}
  use(){const i=this.state.selectedSlot;if(i===0){this.toggle();return;}if(!this.state.inventory[i])return;if(i===1&&this.state.battery<100){this.state.battery=Math.min(100,this.state.battery+25);this.state.inventory[i]--;this.message('건전지를 사용했습니다.');}if(i===2&&this.state.hp<100){this.state.hp=Math.min(100,this.state.hp+30);this.state.inventory[i]--;this.message('붕대를 사용했습니다.');}}
  collect(type){const i=items.indexOf(type);if(i<0)return false;if(this.state.inventory[i]>=maxStack[type]){this.message('소지품이 가득 찼습니다.');return false;}this.state.inventory[i]++;this.state.acquired++;this.message(names[type]+' 획득');return true;}
- drop(){const i=this.state.selectedSlot;if(i===0||!this.state.inventory[i])return;const d={type:items[i],x:this.p.x,z:this.p.z};this.records[this.state.floor].dropped.push(d);this.state.inventory[i]--;this.message(names[d.type]+'을(를) 버렸습니다.');}
+ drop(){if(this.hidden)return;const i=this.state.selectedSlot;if(i===0||!this.state.inventory[i])return;const d={type:items[i],x:this.p.x,z:this.p.z};this.records[this.state.floor].dropped.push(d);this.state.inventory[i]--;this.message(names[d.type]+'을(를) 버렸습니다.');}
  target(){
   if(this.hidden)return {type:'exitHiding'};
   const f=this.floors.get(this.state.floor);if(!f)return null;
   const forward=new THREE.Vector2(-Math.sin(this.yaw),-Math.cos(this.yaw));
   const candidates=[...f.interactions,...this.records[f.n].dropped.map((d,i)=>({...d,type:'pickup',item:d.type,idx:i}))];
-  return candidates.filter(o=>{const v=new THREE.Vector2(o.x-this.p.x,o.z-this.p.z);return v.length()<2.6&&v.normalize().dot(forward)>.20;}).sort((a,b)=>dist(this.p,a)-dist(this.p,b))[0];
+  return candidates.filter(o=>{const v=new THREE.Vector2(o.x-this.p.x,o.z-this.p.z);if(o.type==="wardrobe"&&(this.p.z<o.frontZ+.15||Math.abs(this.pitch)>.8||v.length()>1.65))return false;return v.length()<2.6&&v.normalize().dot(forward)>.20;}).sort((a,b)=>dist(this.p,a)-dist(this.p,b))[0];
  }
  interact(){
   if(this.grab)return;const o=this.target();if(!o)return;const f=this.floors.get(this.state.floor);const r=this.records[this.state.floor];
-  if(o.type==='exitHiding'){this.hidden=false;this.message('옷장에서 나왔습니다.');return;}
-  if(o.type==='wardrobe'){this.hidden=true;this.message('옷장에 숨었습니다.');return;}
+  if(o.type==='exitHiding'){
+   const hiding=this.hiding;if(!hiding)return;
+   const exit=this.safePoint(this.state.floor,hiding.wardrobe.x,hiding.wardrobe.frontZ+.85);
+   this.p.set(exit.x,base(this.state.floor),exit.z);this.yaw=hiding.yaw;this.pitch=hiding.pitch;this.state.flashlight=hiding.flashlight&&this.state.battery>0;
+   hiding.wardrobe.doorUntil=this.state.elapsed+.40;this.hidden=false;this.hiding=null;this.input.reset();this.message('옷장에서 나왔습니다.');return;
+  }
+  if(o.type==='wardrobe'){
+   if(this.p.z<o.frontZ+.15||dist(this.p,o)>1.65){this.message('옷장 정면으로 다가가세요.');return;}
+   o.doorUntil=this.state.elapsed+.40;this.hiding={wardrobe:o,yaw:this.yaw,pitch:this.pitch,flashlight:this.state.flashlight};
+   this.p.set(o.x,base(this.state.floor),o.insideZ-.12);this.yaw=Math.PI;this.pitch=0;this.state.flashlight=false;this.hidden=true;this.input.reset();this.message('옷장에 숨었습니다. E 키로 나가기');return;
+  }
   if(o.type==="switch"){if(!r.opened[o.id]){r.opened[o.id]=true;r.switches=Math.max(0,r.switches-1);f.interactions=f.interactions.filter(q=>q!==o);this.message("비상 전원 작동 · 남은 장치 "+r.switches);if(r.switches===0){r.unlocked=true;this.unlockDoors(f);}}return;}if(o.type==='door'){if(r.switches>0){this.message("비상 전원 장치를 먼저 작동하세요.");return;}if(this.state.inventory[3]||r.unlocked){if(!r.unlocked)this.state.inventory[3]--;r.unlocked=true;this.unlockDoors(f);this.message('비상구 잠금 해제');}else this.message('열쇠가 필요합니다.');return;}
   if(o.type==='pickup'){if(this.collect(o.item))r.dropped.splice(o.idx,1);return;}
   if(o.type==='drawer'){
@@ -113,7 +123,7 @@ export class Game {
   return f.colliders.some(o=>Math.abs(x-o.x)<o.w/2+radius&&Math.abs(z-o.z)<o.d/2+radius);
  }
  movePlayer(dx,dz){
-  const p=this.p;let moved=false;
+  const p=this.p;let moved=false;if(this.hidden)return false;
   for(const [offsetX,offsetZ] of [[dx,0],[0,dz]]){const x=p.x+offsetX,z=p.z+offsetZ;
    const candidates=[];
    for(let n=Math.max(80,this.state.floor-2);n<=Math.min(100,this.state.floor+2);n++){const y=surface(n,x,z);if(y!==null&&Math.abs(y-p.y)<.38)candidates.push({n,y});}
@@ -121,10 +131,11 @@ export class Game {
    const collisionFloor=clamp(Math.round(q.y/HEIGHT)+80,80,100);if(z<=13.2&&this.blocked(collisionFloor,x,z))continue;
    p.set(x,q.y,z);moved=true;
   }
-  if(p.z<12.7){const n=clamp(Math.round(p.y/HEIGHT)+80,80,100);if(n!==this.state.floor){this.state.floor=n;this.syncFloors();this.message(LEVELS[n],2);if(n===80)this.end();}}
+  if(p.z>13.2&&!this.playerStair)this.playerStair={side:Math.sign(p.x),descending:Math.abs(p.x)>7.6,from:this.state.floor};
+  if(p.z<12.7){this.playerStair=null;const n=clamp(Math.round(p.y/HEIGHT)+80,80,100);if(n!==this.state.floor){this.state.floor=n;this.syncFloors();this.message(LEVELS[n],2);if(n===80)this.end();}}
   return moved;
  }
- updateCamera(dt){const f=this.input.frame();const bob=(f.forward||f.x)?Math.sin(this.state.elapsed*(f.running?13:8))*.035:0;this.camera.position.set(this.p.x,this.p.y+(f.crouch?1.13:1.65)+bob,this.p.z);this.camera.rotation.set(this.pitch,this.yaw,0);this.torch.position.y=-.26+bob*.5;this.flash.position.copy(this.camera.position);this.flash.target.position.copy(this.camera.position).add(this.camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(9));this.flash.visible=this.state.flashlight&&this.state.battery>0;this.night.sky.position.copy(this.camera.position);this.moonlight.position.set(-15,this.p.y+12,-48);this.moonlight.target.position.set(0,this.p.y,0);this.night.water.material.uniforms.time.value=this.state.elapsed;this.torch.visible=this.state.phase==='playing';}
+ updateCamera(dt){const f=this.input.frame();const bob=(f.forward||f.x)?Math.sin(this.state.elapsed*(f.running?13:8))*.035:0;this.camera.position.set(this.p.x,this.p.y+(this.hidden?1.37:f.crouch?1.13:1.65)+bob,this.p.z);this.camera.rotation.set(this.pitch,this.yaw,0);this.torch.position.y=-.26+bob*.5;this.flash.position.copy(this.camera.position);this.flash.target.position.copy(this.camera.position).add(this.camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(9));this.flash.visible=!this.hidden&&this.state.flashlight&&this.state.battery>0;this.flashSpill.position.copy(this.flash.position);this.flashSpill.target.position.copy(this.flash.target.position);this.flashSpill.visible=this.flash.visible;this.night.sky.position.copy(this.camera.position);this.moonlight.position.set(-15,this.p.y+12,-48);this.moonlight.target.position.set(0,this.p.y,0);this.night.water.material.uniforms.time.value=this.state.elapsed;this.torch.visible=this.state.phase==='playing'&&!this.hidden;this.torchCap.visible=this.torch.visible;}
  path(n,start,goal){
   const step=.75, originX=-17,originZ=-12,cols=46,rows=33;
   const encode=(x,z)=>z*cols+x;const decode=id=>[id%cols,Math.floor(id/cols)];const pos=id=>{const [x,z]=decode(id);return {x:originX+x*step,z:originZ+z*step};};
@@ -150,9 +161,10 @@ export class Game {
    else{this.spider.position.copy(e);this.spider.visible=Math.abs(this.enemyFloor-s.floor)<=1;s.spiderState='search';this.crawl?.setEffectiveTimeScale(.12);this.mixer?.update(dt);return;}
   }
   const playerOnStairs=this.p.z>13.2;
+  const heardStairs=same&&playerOnStairs&&!this.hidden&&distance<32;
   const stairVisible=playerOnStairs&&e.z>13.2&&Math.sign(e.x)===Math.sign(this.p.x)&&Math.abs(e.y-this.p.y)<2.4;
   const visible=same&&!this.hidden&&distance<26&&((!playerOnStairs&&this.clearLine(s.floor,e,this.p))||stairVisible);
-  if(visible){this.everSeen=true;s.spiderState='chasing';this.lastSeen={x:this.p.x,z:this.p.z};this.lost=0;this.search=0;}else if(s.spiderState==='chasing'){this.lost+=dt;if(this.lost>10){s.spiderState='search';this.search=15;}}else if(s.spiderState==='search'){this.search-=dt;if(this.search<=0){s.spiderState='roaming';this.roam=null;}}
+  if(visible||heardStairs){this.everSeen=true;s.spiderState='chasing';this.lastSeen={x:this.p.x,z:this.p.z};this.lost=0;this.search=0;}else if(s.spiderState==='chasing'){this.lost+=dt;if(this.lost>10){s.spiderState='search';this.search=15;}}else if(s.spiderState==='search'){this.search-=dt;if(this.search<=0){s.spiderState='roaming';this.roam=null;}}
   // Break a maximum of three decks, after reaching the breach location.
   if(!this.ambush&&this.enemyFloor-s.floor>=2&&this.ambushCooldown<=0&&s.floor>81&&!this.stairTravel){
    this.ambush={phase:'approach',timer:0,target:Math.max(81,s.floor-1,this.enemyFloor-3)};
@@ -180,9 +192,9 @@ export class Game {
   let goal;
   if(this.ambush?.phase==='approach'){goal={x:13,z:0};}
   else if(this.ambush?.phase==='climb'){goal=this.safePoint(this.enemyFloor,13,0);}
-  else if(!same||this.stairTravel||(playerOnStairs&&this.everSeen&&(Math.abs(this.p.y-base(s.floor))>.15||this.p.z>14.7))){
+  else if(!same||this.stairTravel||heardStairs||(playerOnStairs&&this.everSeen)){
    if(!this.stairTravel){
-    const descending=same?this.p.y<base(s.floor):this.enemyFloor>s.floor;
+    const descending=same?(this.playerStair?.descending??(this.p.y<base(s.floor)||Math.abs(this.p.x)>7.6)):this.enemyFloor>s.floor;
     const landingLevel=descending?this.enemyFloor:this.enemyFloor+1;
     const side=(playerOnStairs?this.p.x:e.x)>0?-1:1;
     const lane=side*(descending?downX(landingLevel):upX(landingLevel));
@@ -226,11 +238,13 @@ export class Game {
    if(s.flashlight){s.battery=Math.max(0,s.battery-dt*100/180);if(!s.battery)s.flashlight=false;}
    if(s.phase==='playing')this.updateEnemy(dt);
    const target=this.target();s.hint=this.grab>0?'['+this.input.hints.flash+'] 저항':target?'['+this.input.hints.interact+'] '+({drawer:'서랍 열기',wardrobe:'숨기',door:'잠금 해제',switch:'비상 전원 작동',pickup:'아이템 줍기',exitHiding:'나가기'}[target.type]||'상호작용'):'';
-   this.updateCamera(dt);
+   for(const f of this.floors.values())for(const o of f.interactions)if(o.type==="wardrobe")for(const door of o.doors){const angle=(o.doorUntil??0)>s.elapsed?door.side*1.35:0;door.pivot.rotation.y=THREE.MathUtils.lerp(door.pivot.rotation.y,angle,Math.min(1,dt*12));}this.updateCamera(dt);
   }
   this.renderer.render(this.scene,this.camera);this.uiTimer+=dt;if(this.uiTimer>.09){this.uiTimer=0;this.publish();}
  }
 }
 export { broadcast };
+
+
 
 

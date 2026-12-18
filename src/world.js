@@ -70,7 +70,7 @@ export class Floor {
   this.colliders.push({x,z,w:r*2,d:r*2});
  }
  dresser(x,z,id,type='drawer'){
-  const h=type==='wardrobe'?2.7:1.15,w=type==='wardrobe'?1.8:1.9,d=.78;
+  const h=type==='wardrobe'?2.7:1.15,w=type==='wardrobe'?1.8:1.9,d=type==='wardrobe'?1.15:.78;
   // Cabinet carcass and separate drawers, including drawer bottoms and side walls.
   this.b(x,.055,z,w,.11,d,M.wood,false,true);
   this.b(x,h-.055,z,w,.11,d,M.wood,false,true);
@@ -79,8 +79,14 @@ export class Floor {
   this.b(x,h/2,z-d/2+.04,w,.96*h,.08,M.wood);
   this.colliders.push({x,z,w,d});
   const group=new THREE.Group();group.position.set(x,0,z+d/2);this.group.add(group);
+  const doors=[];
   if(type==='wardrobe'){
-    for(const a of [-1,1]){this.b(a*.43,1.35,.04,.82,2.53,.09,M.wood,false,true,group);this.b(a*.1,1.35,.11,.045,.26,.06,M.brass,false,false,group);}
+    for(const a of [-1,1]){
+     const pivot=new THREE.Group();pivot.position.x=a*.86;group.add(pivot);
+     const panel=this.b(-a*.41,1.35,.04,.80,2.53,.09,M.wood,false,true,pivot);panel.castShadow=true;
+     this.b(-a*.76,1.35,.11,.045,.26,.06,M.brass,false,false,pivot);
+     doors.push({pivot,side:a});
+    }
   }else{
     for(let i=0;i<3;i++){
       const y=.25+i*.32;
@@ -95,7 +101,7 @@ export class Floor {
       }
     }
   }
-  const obj={type,id,x,z:z+.77,group,open:!!this.record.opened[id]};if(type==='drawer'&&obj.open)group.position.z+=.38;this.interactions.push(obj);
+  const obj={type,id,x,z:z+d/2+.32,insideZ:z,frontZ:z+d/2,doors,group,open:!!this.record.opened[id]};if(type==='drawer'&&obj.open)group.position.z+=.38;this.interactions.push(obj);
  }
  plants(x,z){
   this.cylinder(x,.34,z,.48,.68,M.frame);this.cylinder(x,.71,z,.42,.09,M.dark);
@@ -149,9 +155,9 @@ export class Floor {
   for(const x of [-16,3,16])this.plants(x,-10.8);
   for(const x of [-13,-2,9,15]){
    this.b(x,4.4,-2,.32,.16,3.4,M.steel);this.b(x,4.29,-2,.22,.06,3.0,M.lamp);
-   this.b(x,2.7,12.72,.24,.48,.18,M.brass);this.b(x,2.85,12.55,.26,.28,.18,M.lamp);if(x===-13||x===15)this.light(x,2.7,11.8,0xc48b62,1.7,6);
+   this.b(x,2.7,12.72,.24,.48,.18,M.brass);this.b(x,2.85,12.55,.26,.28,.18,M.lamp);if(x===-13||x===15)this.light(x,2.7,11.8,0xc48b62,.7,5);
   }
-  for(const x of [-12,0,12])this.light(x,2.7,-11.8,0x9fbbe3,4.5,10);
+  for(const x of [-12,0,12])this.light(x,2.7,-11.8,0x9fbbe3,2.4,9);
   this.label(kind,0,3.6,-12.8,4,.75,0); for(const z of [-6,2,10]){this.b(-17.72,2.6,z,.08,.95,1.55,M.brass);this.b(-17.65,2.6,z,.08,.81,1.4,M.painting);} for(const x of [-12,-2,10]){this.b(x,.015,-6,4.25,.03,3.1,M.carpet);}
   // The two stairwells have complete treads, landings, risers, enclosing walls and handrails.
   if(n>80)for(const side of [-1,1]){
@@ -183,7 +189,7 @@ export class Floor {
    enclosingWall(center,0,24,9,4.8,.28);
    if(n===81)enclosingWall(center,-4.8,24,9,4.8,.28);
    if(n===100){enclosingWall(center,3.48,24,9,2.16,.28);const roof=this.b(center,4.64,18.5,9.1,.28,11.3,M.ceiling);roof.castShadow=true;}
-   this.light(center,-1.25,21,0xaabbd2,2.0,7);
+   this.light(center,-1.25,21,0xaabbd2,.85,6);
   }
  }
  addBreach(){
@@ -203,13 +209,15 @@ export class Floor {
 export const initialRecord=n=>({opened:{},loot:{drawer0:n%3===0?'bandage':'battery',drawer1:n%5===0?'battery':null,drawer2:n%4===0?'bandage':null,drawer3:null},locked:[97,92,88,86,81].includes(n),switches:n===90?2:n===85?1:0,unlocked:false,dropped:[]});
 export function surface(n,x,z){
  if(z>=-12.85&&z<=12.85&&x>=-17.85&&x<=17.85)return base(n);
- const sx=Math.abs(x);if(sx<3.45||sx>11.75||z>23.8||z<12.85)return null;
+  const sx=Math.abs(x);if(sx<3.78||sx>11.42||z>23.55||z<12.85)return null;
+  const downLane=Math.abs(sx-9.8)<1.62,upLane=Math.abs(sx-5.4)<1.62;
  // A floor has two doors: one to the descending flight, the other to the ascending flight.
- if(z<14.4)return base(n);
+  if(z<14.4)return downLane||upLane?base(n):null;
  if(n>80){
-  if(Math.abs(sx-9.8)<1.89&&z<=18.6)return base(n)-Math.max(0,z-14.4)/4.2*HEIGHT/2;
+  if(downLane&&z<18.6)return base(n)-Math.max(0,z-14.4)/4.2*HEIGHT/2;
   if(z>=18.6)return base(n)-HEIGHT/2;
-  if(Math.abs(sx-5.4)<1.89&&z<=18.6)return base(n)-HEIGHT+Math.max(0,z-14.4)/4.2*HEIGHT/2;
+  if(upLane&&z<18.6)return base(n)-HEIGHT+Math.max(0,z-14.4)/4.2*HEIGHT/2;
  }
  return null;
 }
+

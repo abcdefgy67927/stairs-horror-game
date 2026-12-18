@@ -14,6 +14,10 @@ export async function runChecks(g){
  check('stair up 98 to 99',()=>follow(-5.4,20.2)&&follow(-9.8,20.2)&&follow(-9.8,12)&&g.state.floor===99);
  g.p.set(9.8,base(99),9);
  check('starboard staircase descent and return',()=>follow(9.8,20.2)&&follow(5.4,20.2)&&follow(5.4,12)&&g.state.floor===98&&follow(5.4,20.2)&&follow(9.8,20.2)&&follow(9.8,12)&&g.state.floor===99);
+ g.reset(99);g.p.set(-9.8,base(99),12);
+ check('stair divider blocks crossing before landing',()=>follow(-9.8,15.5)&&!follow(-5.4,15.5)&&g.p.x<-8.1);
+ g.reset(99);
+ check('wardrobe enter, immobilize and exit',()=>{const o=g.floors.get(99).interactions.find(x=>x.type==='wardrobe');g.p.set(o.x,base(99),o.frontZ+1.1);g.yaw=0;g.state.flashlight=true;g.interact();const entered=g.hidden&&Math.abs(g.p.z-o.insideZ)<.3&&!g.state.flashlight;const frozen=!g.movePlayer(1,0);g.interact();return entered&&frozen&&!g.hidden&&g.p.z>o.frontZ&&g.state.flashlight;});
  check('inventory and drop',()=>{g.state.selectedSlot=1;g.collect('battery');g.state.battery=40;g.use();g.collect('battery');g.drop();return g.state.battery===65&&g.state.inventory[1]===0&&g.records[g.state.floor].dropped.length===1;});
  check('25 percent resistance',()=>{g.state.battery=25;g.grab=2;g.resist();return g.state.hp===70&&g.state.battery===0&&g.grab===0;});
  g.reset(99);
@@ -24,8 +28,8 @@ export async function runChecks(g){
  check('restart clears state',()=>g.state.hp===100&&g.state.battery===100&&g.state.inventory[1]===0&&g.enemyPos===null);
  g.reset(95);g.spawnEnemy();g.p.set(8,base(95),-2);
  check('spider pursues player',()=>{const old=g.enemyPos.clone();for(let i=0;i<18;i++)g.updateEnemy(.05);return g.enemyPos.distanceTo(old)>1&&g.state.spiderState==='chasing';});
- g.reset(99);g.spawnEnemy();g.enemyPos.set(-9.8,base(99),10.8);g.p.set(-9.8,base(99)-1.8,17.55);g.everSeen=true;g.state.spiderState='chasing';
- check('spider follows into stairs before floor changes',()=>{for(let i=0;i<54;i++)g.updateEnemy(.05);return g.stairTravel?.descending&&g.enemyPos.z>14.4&&g.enemyPos.y<base(99);});
+ g.reset(99);g.spawnEnemy();g.enemyPos.set(-9.8,base(99),10.8);g.p.set(-9.8,base(99),13.5);g.everSeen=false;
+ check('spider follows into stairs before floor changes',()=>{g.grace=10;g.updateEnemy(.05);if(!g.stairTravel?.descending)return false;g.p.set(-9.8,base(99)-1.8,17.55);for(let i=0;i<54;i++)g.updateEnemy(.05);return g.stairTravel?.descending&&g.enemyPos.z>14.4&&g.enemyPos.y<base(99);});
  g.reset(95);g.spawnEnemy();g.enemyPos.set(13,base(95),0);g.state.floor=93;g.p.set(-10,base(93),9);g.syncFloors();
  check('spider breaks three decks to intercept',()=>{for(let i=0;i<100;i++)g.updateEnemy(.05);return g.enemyFloor===92&&g.records[95].breached&&g.records[94].breached&&g.records[93].breached&&g.records[92].ceilingBreached;});
  g.reset(81);
