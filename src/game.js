@@ -40,8 +40,8 @@ export class Game {
   this.scene.add(new THREE.HemisphereLight(0x92abc9,0x564c3f,.16));this.night=createNight(this.scene);
   this.scene.add(new THREE.AmbientLight(0x8ba4c2,.04));
   this.moonlight=new THREE.DirectionalLight(0xa9c4ec,.24);this.moonlight.castShadow=true;this.moonlight.shadow.mapSize.set(1024,1024);Object.assign(this.moonlight.shadow.camera,{left:-23,right:23,top:23,bottom:-23,near:.5,far:100});this.moonlight.shadow.bias=-.00015;this.scene.add(this.moonlight,this.moonlight.target);
-  this.flash=new THREE.SpotLight(0xffedd3,265,30,.69,.62,1.75);this.flash.castShadow=true;this.flash.shadow.mapSize.set(768,768);this.flash.shadow.bias=-.0001;this.scene.add(this.flash,this.flash.target);
-  this.flashSpill=new THREE.SpotLight(0xffedd3,55,17,.92,.85,2);this.scene.add(this.flashSpill,this.flashSpill.target);
+  this.flash=new THREE.SpotLight(0xffedd3,225,30,.69,.62,1.75);this.flash.castShadow=true;this.flash.shadow.mapSize.set(768,768);this.flash.shadow.bias=-.0001;this.scene.add(this.flash,this.flash.target);
+  this.flashSpill=new THREE.SpotLight(0xffedd3,47,17,.92,.85,2);this.scene.add(this.flashSpill,this.flashSpill.target);
   this.camera.rotation.order='YXZ';this.scene.add(this.camera);
   const torch=new THREE.Mesh(new THREE.CylinderGeometry(.065,.05,.25,16),new THREE.MeshBasicMaterial({color:0x15191b}));torch.rotation.x=Math.PI/2;torch.position.set(.32,-.26,-.61);this.camera.add(torch);this.torch=torch;
   const cap=new THREE.Mesh(new THREE.CylinderGeometry(.085,.085,.05,16),new THREE.MeshBasicMaterial({color:0x313c45}));cap.rotation.x=Math.PI/2;cap.position.set(.32,-.26,-.75);this.camera.add(cap);this.torchCap=cap;
@@ -58,16 +58,16 @@ export class Game {
   for(const f of this.floors.values())f.dispose();this.floors.clear();this.records={};
   for(let n=80;n<=100;n++){this.records[n]=initialRecord(n);if(this.records[n].locked)this.records[n].loot.drawer0='key';}
   this.state={phase:'playing',floor,hp:100,stamina:100,battery:100,inventory:[1,0,0,0],selectedSlot:0,spiderState:'waiting',settings:this.settings,flashlight:false,elapsed:0,acquired:0,escapes:0,hint:'',notice:'',tutorial:floor===100?0:4};
-  this.p=new THREE.Vector3(-10,base(floor),9);this.yaw=0;this.pitch=0;this.recover=false;this.hidden=false;this.hiding=null;this.playerStair=null;this.grab=0;this.grace=0;this.ambushCooldown=0;this.lastSeen=null;this.everSeen=false;this.blockedRouteTime=0;this.spawnFloor=90+Math.floor(Math.random()*6);this.enemyFloor=null;this.enemyPos=null;this.waypoints=[];this.pathClock=0;this.lost=0;this.search=0;this.stuck=0;this.spider.visible=false;this.spider.scale.setScalar(1);this.stun=0;this.ambush=null;this.ambushHold=null;this.stairTravel=null;this.roam=null;this.mouseFallback=false;this.lockPending=false;this.input.reset();this.syncFloors();this.updateCamera(0);this.publish();
+  this.p=new THREE.Vector3(-10,base(floor),9);this.yaw=0;this.pitch=0;this.resetLook();this.recover=false;this.hidden=false;this.hiding=null;this.playerStair=null;this.grab=0;this.grace=0;this.ambushCooldown=0;this.lastSeen=null;this.everSeen=false;this.blockedRouteTime=0;this.spawnFloor=90+Math.floor(Math.random()*6);this.enemyFloor=null;this.enemyPos=null;this.waypoints=[];this.pathClock=0;this.lost=0;this.search=0;this.stuck=0;this.spider.visible=false;this.spider.scale.setScalar(1);this.stun=0;this.ambush=null;this.ambushHold=null;this.stairTravel=null;this.roam=null;this.mouseFallback=false;this.lockPending=false;this.input.reset();this.syncFloors();this.updateCamera(0);this.publish();
  }
  syncFloors(){
   for(let n=Math.max(80,this.state.floor-2);n<=Math.min(100,this.state.floor+2);n++){if(!this.floors.has(n))this.floors.set(n,new Floor(n,this.scene,this.records[n]));}
   for(const [n,f] of this.floors){if(Math.abs(n-this.state.floor)>2){f.dispose();this.floors.delete(n);}}
-  for(const [n,f] of this.floors){f.group.visible=Math.abs(n-this.state.floor)<=1;for(const light of f.lights)light.visible=n===this.state.floor;}
+  for(const [n,f] of this.floors){f.group.visible=Math.abs(n-this.state.floor)<=1;f.stairCap.visible=n===Math.min(100,this.state.floor+1);for(const light of f.lights)light.visible=n===this.state.floor;}
  }
  start(floor=100){this.reset(floor);this.lock();this.play('Hull',.25);if(floor===100)this.message('갑작스러운 정전. 30분 후… 이대로 기다릴 순 없겠어.',5);this.publish();}
  lock(){const canvas=this.renderer.domElement;if(document.pointerLockElement===canvas){this.pointer=true;return;}if(this.lockPending)return;this.lockPending=true;canvas.focus();try{if(!canvas.requestPointerLock){this.enableMouseFallback();return;}const result=canvas.requestPointerLock();if(result?.catch)result.catch(()=>this.enableMouseFallback());setTimeout(()=>{if(this.lockPending&&document.pointerLockElement!==canvas)this.enableMouseFallback();},650);}catch{this.enableMouseFallback();}}
- enableMouseFallback(){if(document.pointerLockElement===this.renderer.domElement)return;this.lockPending=false;if(this.state.phase!=='playing')return;this.mouseFallback=true;this.message('마우스 시점 모드 · 화면 안에서 마우스를 움직이세요. 우클릭 중 커서를 중앙으로 옮길 수 있습니다.',5);this.publish();}
+ enableMouseFallback(){if(document.pointerLockElement===this.renderer.domElement)return;this.lockPending=false;if(this.state.phase!=='playing')return;this.mouseFallback=true;this.resetLook();this.message('마우스 시점 모드 · 화면 안에서 마우스를 움직이세요. 우클릭 중 커서를 중앙으로 옮길 수 있습니다.',5);this.publish();}
  pause(){if(this.state.phase!=='playing')return;this.state.phase='paused';this.mouseFallback=false;this.lockPending=false;this.input.reset();document.exitPointerLock?.();this.publish();}
  resume(){if(this.state.phase==='paused'){this.state.phase='playing';this.lock();this.publish();}}
  menu(){this.state.phase='menu';this.mouseFallback=false;this.lockPending=false;this.input.reset();document.exitPointerLock?.();this.audio.Hull.pause();this.audio.Crawler.pause();this.publish();}
@@ -75,12 +75,31 @@ export class Game {
  event(type,arg){switch(type){case 'START':this.start(arg??100);break;case 'PAUSE':this.pause();break;case 'RESUME':this.resume();break;case 'RESTART':this.start();break;case 'MENU':this.menu();break;case 'SETTINGS':this.configure(arg);break;case 'SELECT':this.state.selectedSlot=arg;break;case 'INTERACT':this.interact();break;case 'USE':if(this.pointer||this.mouseFallback)this.use();else this.lock();break;case 'DROP':this.drop();break;case 'RESIST':this.resist();break;case 'FLASH':this.toggle();break;}this.publish();}
  bind(){
   addEventListener('resize',()=>{this.camera.aspect=innerWidth/innerHeight;this.camera.updateProjectionMatrix();this.renderer.setSize(innerWidth,innerHeight);});
-  const canvas=this.renderer.domElement;canvas.tabIndex=0;canvas.style.outline='none';document.addEventListener('pointerlockchange',()=>{const wasLocked=this.pointer;this.pointer=document.pointerLockElement===canvas;this.lockPending=false;if(this.pointer){this.mouseFallback=false;this.publish();}else if(wasLocked){this.input.reset();this.pause();}});
+  const canvas=this.renderer.domElement;canvas.tabIndex=0;canvas.style.outline='none';document.addEventListener('pointerlockchange',()=>{const wasLocked=this.pointer;this.pointer=document.pointerLockElement===canvas;this.lockPending=false;this.resetLook();if(this.pointer){this.mouseFallback=false;this.publish();}else if(wasLocked){this.input.reset();this.pause();}});
   document.addEventListener('pointerlockerror',()=>this.enableMouseFallback());
-  addEventListener('blur',()=>this.input.reset());
-  document.addEventListener('mousemove',e=>{if(this.state.phase!=='playing'||(!this.pointer&&(!this.mouseFallback||e.target!==canvas||e.buttons===2)))return;this.yaw-=e.movementX*.0021*this.settings.sensitivity;this.pitch=clamp(this.pitch-e.movementY*.0021*this.settings.sensitivity,-1.49,1.49);if(this.hidden){this.yaw=clamp(this.yaw,Math.PI-.42,Math.PI+.42);this.pitch=clamp(this.pitch,-.35,.35);}if(this.state.tutorial===1&&Math.abs(e.movementX)+Math.abs(e.movementY)>3)this.state.tutorial=2;});
+  addEventListener('blur',()=>{this.input.reset();this.resetLook();});
+  document.addEventListener('mousemove',e=>{
+   if(this.state.phase!=='playing'){this.fallbackLast=null;return;}
+   if(this.pointer){this.queueLook(e.movementX,e.movementY);return;}
+   if(!this.mouseFallback||e.target!==canvas||(e.buttons&2)){this.fallbackLast=null;return;}
+   const last=this.fallbackLast;this.fallbackLast={x:e.clientX,y:e.clientY};
+   if(last)this.queueLook(e.clientX-last.x,e.clientY-last.y);
+  });
   document.addEventListener('keydown',e=>{if(this.state.phase!=='playing')return;const a=this.input.key(e,this.grab>0);if(!a)return;if(a==='pause')this.pause();else if(a==='interact')this.interact();else if(a==='flash')this.toggle();else if(a==='resist')this.resist();else if(a==='drop')this.drop();else if(a.startsWith('slot'))this.state.selectedSlot=Number(a.at(-1))-1;});
   document.addEventListener('keyup',e=>this.input.key(e));canvas.addEventListener('pointerdown',e=>{if(e.button!==0||this.state.phase!=='playing')return;e.preventDefault();if(!this.pointer&&!this.mouseFallback){this.lock();return;}if(this.grab)this.resist();else this.use();});canvas.addEventListener('contextmenu',e=>e.preventDefault());
+ }
+ resetLook(){this.lookX=0;this.lookY=0;this.fallbackLast=null;this.lookResetUntil=performance.now()+90;}
+ queueLook(dx,dy,now=performance.now()){
+  if(now<(this.lookResetUntil??0)||!Number.isFinite(dx)||!Number.isFinite(dy)||Math.abs(dx)>180||Math.abs(dy)>180)return;
+  this.lookX=clamp((this.lookX??0)+dx,-100,100);
+  this.lookY=clamp((this.lookY??0)+dy,-100,100);
+ }
+ applyLook(){
+  const dx=this.lookX??0,dy=this.lookY??0;this.lookX=0;this.lookY=0;
+  const sensitivity=.0021*clamp(this.settings.sensitivity,.2,3);
+  this.yaw-=clamp(dx*sensitivity,-.22,.22);this.pitch=clamp(this.pitch-clamp(dy*sensitivity,-.22,.22),-1.49,1.49);
+  if(this.hidden){this.yaw=clamp(this.yaw,Math.PI-.42,Math.PI+.42);this.pitch=clamp(this.pitch,-.35,.35);}
+  if(this.state.tutorial===1&&Math.abs(dx)+Math.abs(dy)>3)this.state.tutorial=2;
  }
  publish(){this.notify?.({...this.state,inventory:[...this.state.inventory],settings:{...this.settings}});}
  message(text,sec=2){this.state.notice=text;this.noticeTime=sec;}
@@ -101,13 +120,13 @@ export class Game {
   if(o.type==='exitHiding'){
    const hiding=this.hiding;if(!hiding)return;
    const exit=this.safePoint(this.state.floor,hiding.wardrobe.x,hiding.wardrobe.frontZ+.85);
-   this.p.set(exit.x,base(this.state.floor),exit.z);this.yaw=hiding.yaw;this.pitch=hiding.pitch;this.state.flashlight=hiding.flashlight&&this.state.battery>0;
+   this.p.set(exit.x,base(this.state.floor),exit.z);this.yaw=hiding.yaw;this.pitch=hiding.pitch;this.resetLook();this.state.flashlight=hiding.flashlight&&this.state.battery>0;
    hiding.wardrobe.doorUntil=this.state.elapsed+.40;this.hidden=false;this.hiding=null;this.input.reset();this.message('옷장에서 나왔습니다.');return;
   }
   if(o.type==='wardrobe'){
    if(this.p.z<o.frontZ+.15||dist(this.p,o)>1.65){this.message('옷장 정면으로 다가가세요.');return;}
    o.doorUntil=this.state.elapsed+.40;this.hiding={wardrobe:o,yaw:this.yaw,pitch:this.pitch,flashlight:this.state.flashlight};
-   this.p.set(o.x,base(this.state.floor),o.insideZ-.12);this.yaw=Math.PI;this.pitch=0;this.state.flashlight=false;this.hidden=true;this.input.reset();this.message('옷장에 숨었습니다. E 키로 나가기');return;
+   this.p.set(o.x,base(this.state.floor),o.insideZ-.12);this.yaw=Math.PI;this.pitch=0;this.resetLook();this.state.flashlight=false;this.hidden=true;this.input.reset();this.message('옷장에 숨었습니다. E 키로 나가기');return;
   }
   if(o.type==="switch"){if(!r.opened[o.id]){r.opened[o.id]=true;r.switches=Math.max(0,r.switches-1);f.interactions=f.interactions.filter(q=>q!==o);this.message("비상 전원 작동 · 남은 장치 "+r.switches);if(r.switches===0){r.unlocked=true;this.unlockDoors(f);}}return;}if(o.type==='door'){if(r.switches>0){this.message("비상 전원 장치를 먼저 작동하세요.");return;}if(this.state.inventory[3]||r.unlocked){if(!r.unlocked)this.state.inventory[3]--;r.unlocked=true;this.unlockDoors(f);this.message('비상구 잠금 해제');}else this.message('열쇠가 필요합니다.');return;}
   if(o.type==='pickup'){if(this.collect(o.item))r.dropped.splice(o.idx,1);return;}
@@ -231,7 +250,7 @@ export class Game {
  end(){this.state.phase='ending';this.input.reset();document.exitPointerLock?.();this.audio.Crawler.pause();this.audio.Hull.pause();this.message(broadcast,20);if('speechSynthesis'in window){const u=new SpeechSynthesisUtterance(broadcast);u.lang='ko-KR';u.rate=.9;u.volume=this.settings.volume;window.speechSynthesis.speak(u);}this.publish();}
  loop(){requestAnimationFrame(()=>this.loop());const now=performance.now(),dt=Math.min(.05,(now-this.last)/1000);this.last=now;const s=this.state;
   if(s.phase==='playing'){
-   s.elapsed+=dt;this.noticeTime=(this.noticeTime??0)-dt;if(this.noticeTime<=0)s.notice='';
+   this.applyLook();s.elapsed+=dt;this.noticeTime=(this.noticeTime??0)-dt;if(this.noticeTime<=0)s.notice='';
    const f=this.input.frame({chasing:s.spiderState==='chasing',stamina:this.recover?0:s.stamina,blocked:this.grab>0||this.hidden});
    if(f.running)s.stamina=Math.max(0,s.stamina-dt*12.5);else s.stamina=Math.min(100,s.stamina+dt*100/6);if(s.stamina<=0)this.recover=true;if(s.stamina>=25)this.recover=false;
    if(f.x||f.forward){const v=f.crouch?1.8:f.running?6.5:3.5;const dx=(Math.cos(this.yaw)*f.x-Math.sin(this.yaw)*f.forward)*v*dt,dz=(-Math.sin(this.yaw)*f.x-Math.cos(this.yaw)*f.forward)*v*dt;this.movePlayer(dx,dz);if(s.tutorial===0)s.tutorial=1;this.stepTime=(this.stepTime??0)-dt;if(this.stepTime<=0){this.play('Step'+(1+Math.floor(Math.random()*3)),f.running?.45:.2);this.stepTime=f.running?.28:.46;}}
@@ -244,6 +263,7 @@ export class Game {
  }
 }
 export { broadcast };
+
 
 
 

@@ -120,7 +120,9 @@ export class Floor {
   this.wall(18,0,.28,26);
   // Continuous hull with panoramic night-sea windows.
   for(let i=0;i<6;i++){const x=-15+i*6;this.wall(x-2.9,-13,.28,.3);this.b(x,.55,-13,5.72,1.1,.3,M.wall,true);this.b(x,4.15,-13,5.72,.7,.3,M.wall);const glass=this.b(x,2.45,-13.12,5.65,2.75,.07,seaMat,true);glass.castShadow=false;this.b(x,1.12,-12.9,5.7,.11,.17,M.brass);this.b(x,3.8,-12.9,5.7,.11,.17,M.wood);}
-  this.wall(0,-9.1,.32,7.8);this.wall(0,9.1,.32,7.8);this.b(0,4.02,0,.36,.96,10.4,M.wood);this.label('객실 A  |  객실 B',0,3.6,0,3,.42,Math.PI/2);
+  this.wall(0,-7.55,.32,10.9);this.wall(0,7.55,.32,10.9);this.b(0,4.02,0,.36,.96,4.2,M.wood);this.label('객실 A  |  객실 B',0,3.6,0,3,.42,Math.PI/2);
+  // Short bulkhead wings screen the stair lobby while retaining both circulation lanes.
+  this.wall(-2.18,6.5,4.04,.28);this.wall(2.18,6.5,4.04,.28);
   // Two independent stairwells at opposite ends of the deck.
   for(const [x,width] of [[-15,6],[-7.6,.75],[0,6.4],[7.6,.75],[15,6]])this.wall(x,13,width,.28);
   for(const side of [-1,1])for(const [lane,isDown] of [[side*9.8,true],[side*5.4,false]]){
@@ -160,10 +162,12 @@ export class Floor {
   for(const x of [-12,0,12])this.light(x,2.7,-11.8,0x9fbbe3,2.4,9);
   this.label(kind,0,3.6,-12.8,4,.75,0); for(const z of [-6,2,10]){this.b(-17.72,2.6,z,.08,.95,1.55,M.brass);this.b(-17.65,2.6,z,.08,.81,1.4,M.painting);} for(const x of [-12,-2,10]){this.b(x,.015,-6,4.25,.03,3.1,M.carpet);}
   // The two stairwells have complete treads, landings, risers, enclosing walls and handrails.
+  this.stairCap=new THREE.Group();this.group.add(this.stairCap);
   if(n>80)for(const side of [-1,1]){
    const down=side*9.8,up=side*5.4,center=side*7.6;
    this.b(center,-.13,13.65,.7,.26,1.4,M.floor);
-   this.b(center,-1.6,16.4,.50,3.2,4.2,M.wall);
+   this.b(center,0,15.8,.50,4.8,5.2,M.wall).castShadow=true;
+   if(n===81)this.b(center,-4.8,15.8,.50,4.8,5.2,M.wall).castShadow=true;
    const rail=(x,y1,y2,z1,z2)=>{
     const dy=y2-y1,dz=z2-z1;
     const mesh=this.b(x,(y1+y2)/2,(z1+z2)/2,.075,Math.hypot(dy,dz),.075,M.brass);
@@ -184,11 +188,15 @@ export class Floor {
    for(const x of [side*12.0,side*3.2]){
     enclosingWall(x,0,18.6,.24,4.8,11.2);
     if(n===81)enclosingWall(x,-4.8,18.6,.24,4.8,11.2);
-    if(n===100)enclosingWall(x,3.48,18.6,.24,2.16,11.2);
+    this.b(x,3.48,18.6,.24,2.16,11.2,M.wall,false,false,this.stairCap).castShadow=true;
    }
    enclosingWall(center,0,24,9,4.8,.28);
    if(n===81)enclosingWall(center,-4.8,24,9,4.8,.28);
-   if(n===100){enclosingWall(center,3.48,24,9,2.16,.28);const roof=this.b(center,4.64,18.5,9.1,.28,11.3,M.ceiling);roof.castShadow=true;}
+   // Only the highest rendered deck receives this cap: no sky through the
+   // unloaded floors, and no ceiling obstructing the walkable stairs.
+   this.b(center,3.48,24,9,2.16,.28,M.wall,false,false,this.stairCap).castShadow=true;
+   this.b(center,3.48,15.8,.50,2.16,5.2,M.wall,false,false,this.stairCap).castShadow=true;
+   this.b(center,4.64,18.5,9.1,.28,11.3,M.ceiling,false,false,this.stairCap).castShadow=true;
    this.light(center,-1.25,21,0xaabbd2,.85,6);
   }
  }

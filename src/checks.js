@@ -7,6 +7,8 @@ export async function runChecks(g){
  g.reset(99);
  check('99 floor initial state',()=>g.state.floor===99&&g.state.hp===100&&g.state.battery===100);
  check('pointer input easy + WASD',()=>{const i=g.input;for(const code of ['ArrowUp','KeyW']){i.key({type:'keydown',code,preventDefault(){}});if(i.frame().forward!==1)return false;i.key({type:'keyup',code});}return true;});
+ check('mouse movement preserves direction and rejects warp spikes',()=>{g.resetLook();const now=performance.now()+100;g.yaw=0;g.pitch=0;g.queueLook(20,-10,now);g.applyLook();const yaw=g.yaw,pitch=g.pitch;if(!(yaw<0&&yaw>-.1&&pitch>0))return false;g.queueLook(1200,-900,now);g.applyLook();if(g.yaw!==yaw||g.pitch!==pitch)return false;for(let i=0;i<25;i++)g.queueLook(20,0,now);g.applyLook();return Math.abs(g.yaw-yaw)<=.221;});
+ check('visible stair enclosure cap tracks upper deck',()=>g.floors.get(100).stairCap.visible&&!g.floors.get(99).stairCap.visible);
  check('auto sprint and crouch',()=>{const i=g.input;i.configure('easy',true);i.key({type:'keydown',code:'ArrowUp',preventDefault(){}});const ok=i.frame({chasing:true}).running;i.key({type:'keydown',code:'ControlRight',preventDefault(){}});const crouch=!i.frame({chasing:true}).running;i.reset();return ok&&crouch;});
  check('wall collision',()=>{g.p.set(-1.4,base(99),8);follow(3,8);return g.p.x<-.4;});
  g.p.set(-9.8,base(99),9);
