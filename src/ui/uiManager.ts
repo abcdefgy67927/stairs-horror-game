@@ -274,7 +274,7 @@ export class UIManager {
                 <div><span class="font-num text-[#e0bc70] mr-2">1 ~ 4</span> 인벤토리 슬롯 선택</div>
                 <div><span class="font-num text-[#e0bc70] mr-2">마우스 좌클릭</span> 선택 아이템 사용</div>
                 <div><span class="font-num text-[#e0bc70] mr-2">G</span> 선택 아이템 버리기</div>
-                <div><span class="font-num text-[#e0bc70] mr-2">Space / 클릭</span> 습격 시 저항하기</div>
+                <div><span class="font-num text-[#e0bc70] mr-2">Space / 클릭</span> 습격 시 저항하기 (배터리 25% 소모)</div>
                 <div><span class="font-num text-[#e0bc70] mr-2">ESC</span> 일시정지 및 설정</div>
               </div>
             </div>
@@ -449,7 +449,7 @@ export class UIManager {
               data-action="resist"
               class="px-4 py-1.5 text-xs font-semibold rounded bg-[#c9a252] text-[#080e1a] hover:bg-[#e0bc70] cursor-pointer"
             >
-              [F / Space / 클릭] 저항하기 (${Math.round(state.resistProgress)}%)
+              [F / Space / 클릭] 저항하기 · 배터리 25% 소모 (${Math.round(state.resistProgress)}%)
             </button>
           </div>
         `
@@ -722,6 +722,7 @@ export class UIManager {
     this.root.innerHTML = '';
   }
 }
+
 
 
 

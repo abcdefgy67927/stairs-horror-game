@@ -26,7 +26,7 @@ const M={
  red:new THREE.MeshStandardMaterial({color:0xff3030,emissive:0xc00000,emissiveIntensity:.8})
 };
 
-const seaMat=new THREE.MeshPhysicalMaterial({color:0x9cb7cb,transparent:true,opacity:.10,roughness:.18,metalness:.05,depthWrite:false});
+const seaMat=new THREE.MeshPhysicalMaterial({color:0x9cb7cb,transparent:true,opacity:.045,roughness:.65,metalness:0,depthWrite:false});
 const textCache=new Map();
 function sign(text,color='#c5b88e',bg='#18282c'){
  const id=text+'|'+color+'|'+bg;if(textCache.has(id))return textCache.get(id);
@@ -170,16 +170,19 @@ export class Floor {
     this.b(up,y2-.13,18.3-i*.3,3.78,.27,.32,M.wood);
     this.b(up,y2+.015,18.3-i*.3-.14,3.74,.034,.04,M.brass);
    }
-   this.b(center,-HEIGHT/2-.13,20.4,9.0,.26,4.0,M.floor);
+   this.b(center,-HEIGHT/2-.13,21.3,9.0,.26,5.4,M.floor);
    for(const x of [down-side*1.93,down+side*1.93]){for(let k=0;k<=7;k++){const z=14.25+k*.6,y=-(z-14.4)/4.2*HEIGHT/2;this.b(x,y+.56,z,.07,1.12,.07,M.steel);}rail(x,1.07,-HEIGHT/2+1.07,14.25,18.45);}
    for(const x of [up-side*1.93,up+side*1.93]){for(let k=0;k<=7;k++){const z=14.25+k*.6,y=-HEIGHT+(z-14.4)/4.2*HEIGHT/2;this.b(x,y+.56,z,.07,1.12,.07,M.steel);}rail(x,-HEIGHT+1.07,-HEIGHT/2+1.07,14.25,18.45);}
+   // One wall section per deck avoids overlapping surfaces and closes the top enclosure.
+   const enclosingWall=(x,y,z,w,h,d)=>{const mesh=this.b(x,y,z,w,h,d,M.wall);mesh.castShadow=true;};
    for(const x of [side*12.0,side*3.2]){
-    this.b(x,-.0,18.6,.24,4.8,11.2,M.wall);
-    this.b(x,-4.8,18.6,.24,4.8,11.2,M.wall);
+    enclosingWall(x,0,18.6,.24,4.8,11.2);
+    if(n===81)enclosingWall(x,-4.8,18.6,.24,4.8,11.2);
+    if(n===100)enclosingWall(x,3.48,18.6,.24,2.16,11.2);
    }
-   this.b(center,0,24,9,4.8,.28,M.wall);
-   this.b(center,-4.8,24,9,4.8,.28,M.wall);
-   if(n===100)this.b(center,4.5,18.4,9,.28,11.2,M.ceiling);
+   enclosingWall(center,0,24,9,4.8,.28);
+   if(n===81)enclosingWall(center,-4.8,24,9,4.8,.28);
+   if(n===100){enclosingWall(center,3.48,24,9,2.16,.28);const roof=this.b(center,4.64,18.5,9.1,.28,11.3,M.ceiling);roof.castShadow=true;}
    this.light(center,-1.25,21,0xaabbd2,2.0,7);
   }
  }

@@ -36,11 +36,11 @@ export class Game {
   this.container=container;this.notify=onChange;this.input=globalThis.StairsInput();this.settings={mode:this.input.mode,auto:this.input.auto,sensitivity:1,volume:.65};
   this.scene=new THREE.Scene();this.scene.background=new THREE.Color(0x0b111c);this.scene.fog=new THREE.FogExp2(0x0d1521,.018);
   this.camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.06,850);
-  this.renderer=new THREE.WebGLRenderer({antialias:true});this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));this.renderer.setSize(innerWidth,innerHeight);this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=.95;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;container.appendChild(this.renderer.domElement);
-  this.scene.add(new THREE.HemisphereLight(0x92abc9,0x564c3f,.35));this.night=createNight(this.scene);
-  this.scene.add(new THREE.AmbientLight(0x8ba4c2,.12));
-  this.moonlight=new THREE.DirectionalLight(0xa9c4ec,.52);this.moonlight.castShadow=true;this.moonlight.shadow.mapSize.set(1024,1024);Object.assign(this.moonlight.shadow.camera,{left:-23,right:23,top:23,bottom:-23,near:.5,far:100});this.moonlight.shadow.bias=-.00015;this.scene.add(this.moonlight,this.moonlight.target);
-  this.flash=new THREE.SpotLight(0xffedd3,105,22,.34,.55,1.8);this.flash.castShadow=true;this.flash.shadow.mapSize.set(768,768);this.flash.shadow.bias=-.0001;this.scene.add(this.flash,this.flash.target);
+  this.renderer=new THREE.WebGLRenderer({antialias:true});this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));this.renderer.setSize(innerWidth,innerHeight);this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=.86;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;container.appendChild(this.renderer.domElement);
+  this.scene.add(new THREE.HemisphereLight(0x92abc9,0x564c3f,.25));this.night=createNight(this.scene);
+  this.scene.add(new THREE.AmbientLight(0x8ba4c2,.08));
+  this.moonlight=new THREE.DirectionalLight(0xa9c4ec,.39);this.moonlight.castShadow=true;this.moonlight.shadow.mapSize.set(1024,1024);Object.assign(this.moonlight.shadow.camera,{left:-23,right:23,top:23,bottom:-23,near:.5,far:100});this.moonlight.shadow.bias=-.00015;this.scene.add(this.moonlight,this.moonlight.target);
+  this.flash=new THREE.SpotLight(0xffedd3,155,25,.49,.58,1.8);this.flash.castShadow=true;this.flash.shadow.mapSize.set(768,768);this.flash.shadow.bias=-.0001;this.scene.add(this.flash,this.flash.target);
   this.camera.rotation.order='YXZ';this.scene.add(this.camera);
   const torch=new THREE.Mesh(new THREE.CylinderGeometry(.065,.05,.25,16),new THREE.MeshStandardMaterial({color:0x15191b,roughness:.45,metalness:.25}));torch.rotation.x=Math.PI/2;torch.position.set(.32,-.26,-.61);this.camera.add(torch);this.torch=torch;
   const cap=new THREE.Mesh(new THREE.CylinderGeometry(.085,.085,.05,16),new THREE.MeshStandardMaterial({color:0x2e3337,metalness:.55,roughness:.4}));cap.rotation.x=Math.PI/2;cap.position.set(.32,-.26,-.75);this.camera.add(cap);
@@ -149,7 +149,9 @@ export class Game {
    if(s.floor<=this.enemyFloor||s.floor>this.ambushHold.playerFloor||this.ambushHold.time<=0)this.ambushHold=null;
    else{this.spider.position.copy(e);this.spider.visible=Math.abs(this.enemyFloor-s.floor)<=1;s.spiderState='search';this.crawl?.setEffectiveTimeScale(.12);this.mixer?.update(dt);return;}
   }
-  const visible=same&&!this.hidden&&distance<26&&this.clearLine(s.floor,e,this.p)&&this.p.z<13;
+  const playerOnStairs=this.p.z>13.2;
+  const stairVisible=playerOnStairs&&e.z>13.2&&Math.sign(e.x)===Math.sign(this.p.x)&&Math.abs(e.y-this.p.y)<2.4;
+  const visible=same&&!this.hidden&&distance<26&&((!playerOnStairs&&this.clearLine(s.floor,e,this.p))||stairVisible);
   if(visible){this.everSeen=true;s.spiderState='chasing';this.lastSeen={x:this.p.x,z:this.p.z};this.lost=0;this.search=0;}else if(s.spiderState==='chasing'){this.lost+=dt;if(this.lost>10){s.spiderState='search';this.search=15;}}else if(s.spiderState==='search'){this.search-=dt;if(this.search<=0){s.spiderState='roaming';this.roam=null;}}
   // Break a maximum of three decks, after reaching the breach location.
   if(!this.ambush&&this.enemyFloor-s.floor>=2&&this.ambushCooldown<=0&&s.floor>81&&!this.stairTravel){
@@ -178,11 +180,11 @@ export class Game {
   let goal;
   if(this.ambush?.phase==='approach'){goal={x:13,z:0};}
   else if(this.ambush?.phase==='climb'){goal=this.safePoint(this.enemyFloor,13,0);}
-  else if(!same||this.stairTravel){
+  else if(!same||this.stairTravel||(playerOnStairs&&this.everSeen&&(Math.abs(this.p.y-base(s.floor))>.15||this.p.z>14.7))){
    if(!this.stairTravel){
-    const descending=this.enemyFloor>s.floor;
+    const descending=same?this.p.y<base(s.floor):this.enemyFloor>s.floor;
     const landingLevel=descending?this.enemyFloor:this.enemyFloor+1;
-    const side=e.x>0?-1:1;
+    const side=(playerOnStairs?this.p.x:e.x)>0?-1:1;
     const lane=side*(descending?downX(landingLevel):upX(landingLevel));
     const exitLane=side*(descending?upX(landingLevel):downX(landingLevel));
     this.stairTravel={descending,landingLevel,points:[{x:lane,z:11.8},{x:lane,z:13.5},{x:lane,z:20.2},{x:exitLane,z:20.2},{x:exitLane,z:12.1}],index:0};
@@ -200,15 +202,19 @@ export class Game {
   else{if(!this.roam||dist(e,this.roam)<1.5)this.roam={x:-13+Math.random()*27,z:-9+Math.random()*20};goal=this.roam;}
   if(!goal)return;
   if(this.pathClock<=0){this.pathClock=.55;const onStairs=this.stairTravel&&this.stairTravel.index>=1;this.waypoints=onStairs||this.clearLine(this.enemyFloor,e,goal,.50)?[goal]:this.path(this.enemyFloor,e,goal);if(!this.waypoints.length){this.blockedRouteTime+=.55;this.roam=null;}else this.blockedRouteTime=0;}
-  const q=this.waypoints[0];if(q){const d=dist(e,q);if(d<.27)this.waypoints.shift();else{const speed=this.stairTravel?3.8:this.ambush?5.0:s.spiderState==='chasing'?5.8:2.4;const k=Math.min(1,speed*dt/d),nx=e.x+(q.x-e.x)*k,nz=e.z+(q.z-e.z)*k;if((this.stairTravel&&this.stairTravel.index>=1)||!this.blocked(this.enemyFloor,nx,nz,.49)){this.spider.rotation.y=Math.atan2(q.x-e.x,q.z-e.z)+Math.PI;e.x=nx;e.z=nz;this.stuck=0;}else if((this.stuck+=dt)>1.5){this.waypoints=[];this.pathClock=0;this.roam=null;}}}
-  if(e.z>12.8){const by=surface(this.stairTravel?.landingLevel??this.enemyFloor,e.x,e.z);if(by!==null)e.y=by;}else if(!this.stairTravel)e.y=base(this.enemyFloor);
+  const q=this.waypoints[0];if(q){const d=dist(e,q);if(d<.27)this.waypoints.shift();else{const speed=this.stairTravel?3.25:this.ambush?4.25:s.spiderState==='chasing'?4.9:2.15;const k=Math.min(1,speed*dt/d),nx=e.x+(q.x-e.x)*k,nz=e.z+(q.z-e.z)*k;if((this.stairTravel&&this.stairTravel.index>=1)||!this.blocked(this.enemyFloor,nx,nz,.49)){this.spider.rotation.y=Math.atan2(q.x-e.x,q.z-e.z)+Math.PI;e.x=nx;e.z=nz;this.stuck=0;}else if((this.stuck+=dt)>1.5){this.waypoints=[];this.pathClock=0;this.roam=null;}}}
+  if(this.stairTravel&&this.stairTravel.index>=1){
+   const upper=base(this.stairTravel.landingLevel),progress=clamp((e.z-14.4)/4.2,0,1);
+   const firstFlight=Math.abs(Math.abs(e.x)-9.8)<Math.abs(Math.abs(e.x)-5.4);
+   e.y=e.z>=18.6?upper-HEIGHT/2:firstFlight?upper-progress*HEIGHT/2:upper-HEIGHT+progress*HEIGHT/2;
+  }else e.y=base(this.enemyFloor);
   this.spider.position.copy(e);this.spider.visible=Math.abs(this.enemyFloor-s.floor)<=1;
   const squeeze=e.z>12||Math.abs(e.x)<2;this.spider.scale.lerp(new THREE.Vector3(squeeze?.54:1,squeeze?.56:1,squeeze?.54:1),dt*5);
   this.crawl?.setEffectiveTimeScale(s.spiderState==='chasing'?1.5:.6);this.mixer?.update(dt);
-  if(!this.hidden&&same&&dist(e,this.p)<1.7&&this.grace<=0&&visible){this.grab=2;this.message('붙잡혔습니다! '+this.input.hints.flash+' 저항',2);}
+  if(!this.hidden&&same&&dist(e,this.p)<1.7&&Math.abs(e.y-this.p.y)<1.2&&this.grace<=0&&visible){this.grab=2;this.message('붙잡혔습니다! '+this.input.hints.flash+' 저항 (배터리 25%)',2);}
   if(same&&distance<30){this.audio.Crawler.volume=clamp((1-distance/30)*this.settings.volume*.80,.02,.8);if(this.audio.Crawler.paused)this.play('Crawler',clamp(1-distance/30,.12,.9));}else this.audio.Crawler.pause();
  }
- resist(){if(this.grab<=0)return;if(this.state.battery<50){this.die();return;}this.state.battery-=50;this.state.hp-=30;if(this.state.hp<=0){this.die();return;}this.grab=0;this.stun=5;this.grace=7;this.state.escapes++;this.message('거미에게서 벗어났습니다!',2);}
+ resist(){if(this.grab<=0)return;if(this.state.battery<25){this.die();return;}this.state.battery-=25;this.state.hp-=30;if(this.state.hp<=0){this.die();return;}this.grab=0;this.stun=5;this.grace=7;this.state.escapes++;this.message('거미에게서 벗어났습니다!',2);}
  die(){this.state.phase='dead';this.input.reset();document.exitPointerLock?.();this.audio.Crawler.pause();this.audio.Hull.pause();this.publish();}
  end(){this.state.phase='ending';this.input.reset();document.exitPointerLock?.();this.audio.Crawler.pause();this.audio.Hull.pause();this.message(broadcast,20);if('speechSynthesis'in window){const u=new SpeechSynthesisUtterance(broadcast);u.lang='ko-KR';u.rate=.9;u.volume=this.settings.volume;window.speechSynthesis.speak(u);}this.publish();}
  loop(){requestAnimationFrame(()=>this.loop());const now=performance.now(),dt=Math.min(.05,(now-this.last)/1000);this.last=now;const s=this.state;
@@ -226,4 +232,5 @@ export class Game {
  }
 }
 export { broadcast };
+
 
