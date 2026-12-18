@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>STAIRS — 1인칭 3D 생존 공포 게임</title>
+    <meta
+      name="description"
+      content="밤 11시 정전된 100층 크루즈선 타워에서 거미 괴물을 피해 80층까지 내려가는 1인칭 3D 생존 공포 웹게임"
+    />
+    <meta property="og:title" content="STAIRS — 1인칭 3D 생존 공포 게임" />
+    <meta
+      property="og:description"
+      content="밤 11시 정전된 100층 크루즈선 타워에서 거미 괴물을 피해 80층까지 내려가는 1인칭 3D 생존 공포 웹게임"
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=JetBrains+Mono:wght@500;600&family=Noto+Sans+KR:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="bg-[#080e1a] text-[#f4efe6] overflow-hidden select-none">
+    <div id="app" class="relative w-screen h-screen overflow-hidden">
+      <div id="viewport" class="absolute inset-0 w-full h-full"></div>
+      <div id="ui-root" class="absolute inset-0 pointer-events-none z-10"></div>
+    </div>
+    <script src="/input.js"></script><script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
+

@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --navy-deep: #080e1a;
+    --navy-panel: #0d1628;
+    --navy-elevated: #14223b;
+    --ivory-main: #f4efe6;
+    --ivory-muted: #b9b1a2;
+    --gold-accent: #c9a252;
+    --gold-bright: #e0bc70;
+    --black-scrim: rgba(5, 8, 16, 0.82);
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background-color: var(--navy-deep);
+    color: var(--ivory-main);
+    font-family: "Noto Sans KR", -apple-system, BlinkMacSystemFont, sans-serif;
+    overflow: hidden;
+  }
+}
+
+.font-title {
+  font-family: "Cinzel", Georgia, serif;
+}
+
+.font-num {
+  font-family: "JetBrains Mono", monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.panel-surface {
+  background-color: rgba(8, 14, 26, 0.9);
+  border: 1px solid rgba(201, 162, 82, 0.28);
+}
+
+.hud-surface {
+  background-color: rgba(5, 8, 16, 0.78);
+  border: 1px solid rgba(201, 162, 82, 0.24);
+}
+
+input[type="range"].gold-slider {
+  accent-color: #c9a252;
+}
