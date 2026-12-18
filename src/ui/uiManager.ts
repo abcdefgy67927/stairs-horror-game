@@ -496,11 +496,7 @@ export class UIManager {
         <div class="absolute top-5 right-5 flex items-center gap-2 pointer-events-auto">
           <div class="hud-surface rounded px-3 py-2 text-[11px] text-[#b9b1a2] hidden md:block">
             ${
-              state.settings.controlMode === 'standard'
-                ? state.isPointerLocked
-                  ? '시점 잠금 활성 · ESC 일시정지'
-                  : '화면 클릭 시 마우스 시점 잠금'
-                : '간편 방향키 모드 · 방향키 이동 · 마우스 시점'
+              state.isPointerLocked ? '시점 고정 · ESC 일시정지' : state.mouseFallback ? '마우스 시점 · 우클릭 중 커서 위치 이동' : '화면 클릭으로 마우스 시점 고정'
             }
           </div>
           <button
@@ -696,7 +692,7 @@ export class UIManager {
       Math.floor(state.stats.survivalTimeSec),
       state.stats.itemsCollected,
       state.stats.escapeCount,
-      state.isPointerLocked,
+      state.isPointerLocked,state.mouseFallback,
       state.settings.controlMode,
       state.settings.sensitivity.toFixed(1),
       state.settings.volume.toFixed(2),
@@ -726,6 +722,7 @@ export class UIManager {
     this.root.innerHTML = '';
   }
 }
+
 
 
 

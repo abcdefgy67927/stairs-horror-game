@@ -56,6 +56,7 @@ export interface GameState {
   settings: GameSettings;
   stats: GameStats;
   isPointerLocked: boolean;
+  mouseFallback?: boolean;
   testRenderMode: boolean;
 }
 
@@ -110,3 +111,4 @@ export const ITEM_DEFINITIONS: Record<
     description: '잠긴 계단실 비상문을 여는 황동 열쇠',
   },
 };
+

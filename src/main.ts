@@ -20,7 +20,7 @@ const update=(s:any)=>{
     interactPrompt:s.hint?{id:s.hint,label:s.hint.replace(/^\[[^\]]+\]\s*/,''),actionType:'inspect'}:null,
     statusMessage:s.notice||tutorial||null,
     settings:{controlMode:s.settings.mode==='easy'?'simple':'standard',autoSprintOnChase:s.settings.auto,sensitivity:s.settings.sensitivity,volume:s.settings.volume},
-    stats:{reachedFloor:reached,survivalTimeSec:s.elapsed,itemsCollected:s.acquired,escapeCount:s.escapes},isPointerLocked:!!engine?.pointer,testRenderMode:false,
+    stats:{reachedFloor:reached,survivalTimeSec:s.elapsed,itemsCollected:s.acquired,escapeCount:s.escapes},isPointerLocked:!!engine?.pointer, mouseFallback:!!engine?.mouseFallback,testRenderMode:false,
   });
 };
 engine=new Game(viewport,update);
@@ -41,5 +41,6 @@ if(location.search.includes('preview99'))engine.start(99);
 (window as any).__stairs=engine;
 if(location.search.includes("selftest"))import("./checks.js").then(m=>m.runChecks(engine));
 if(location.search.includes("spiderpreview"))engine.modelReady.then(()=>{engine.reset(95);engine.spawnEnemy();engine.p.set(14,engine.enemyPos.y,6);engine.yaw=0;engine.pitch=0;engine.updateCamera(0);engine.state.phase="preview";engine.flash.visible=true;document.getElementById("ui-root")!.style.display="none";engine.spider.position.copy(engine.enemyPos);engine.spider.visible=true;engine.publish();});
+
 
 
